@@ -97,11 +97,38 @@ export const formatSafeDateTime = (val: any, fallback = 'Baru saja'): string => 
 
 const ADMIN_EMAIL = 'tehmemey@gmail.com';
 
+// Layanan dihentikan: permohonan baru dialihkan ke helpdesk baru.
+// Set ke false kalau mau membuka lagi form permohonan.
+const IS_SUNSET = true;
+// Isi dengan URL helpdesk baru; kalau kosong, tombol link tidak ditampilkan.
+const HELPDESK_URL = 'https://kepegawaian-dpmptsp.jakarta.go.id/';
+
+const SunsetBanner: React.FC = () => (
+  <div className="bg-amber-50 border-b border-amber-300 px-4 py-3 sm:px-6">
+    <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-amber-900">
+      <span>
+        <strong>Layanan ini sudah tidak menerima permohonan baru.</strong>{' '}
+        Silakan ajukan permohonan data melalui Helpdesk baru DPMPTSP. Riwayat permohonan lama masih bisa dilihat di tab Riwayat Data.
+      </span>
+      {HELPDESK_URL && (
+        <a
+          href={HELPDESK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 inline-flex items-center justify-center font-bold bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg transition-colors"
+        >
+          Buka Helpdesk Baru →
+        </a>
+      )}
+    </div>
+  </div>
+);
+
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [view, setView] = useState<'form' | 'dashboard'>('form');
+  const [view, setView] = useState<'home' | 'form' | 'dashboard'>(IS_SUNSET ? 'home' : 'form');
 
   const [formData, setFormData] = useState<DataRequestForm>({
     fullName: '',
@@ -868,7 +895,7 @@ const App: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || IS_SUNSET) return;
 
     setIsSubmitting(true);
     try {
@@ -1091,7 +1118,9 @@ const App: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex flex-col">
+        {IS_SUNSET && <SunsetBanner />}
+        <div className="flex-1 flex items-center justify-center p-6">
         <div className="bg-white rounded-3xl shadow-2xl p-10 max-w-md w-full text-center">
           <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-xl shadow-blue-200">
             <DashboardIcon className="text-white w-10 h-10" />
@@ -1103,6 +1132,7 @@ const App: React.FC = () => {
           <Button onClick={signInWithGoogle} className="w-full py-4 text-lg">
             Sign in with Google
           </Button>
+        </div>
         </div>
       </div>
     );
@@ -1175,7 +1205,7 @@ const App: React.FC = () => {
       <nav className="bg-white/80 border-b border-slate-200 sticky top-0 z-50 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center space-x-3 cursor-pointer group" onClick={() => setView('form')}>
+            <div className="flex items-center space-x-3 cursor-pointer group" onClick={() => setView(IS_SUNSET ? 'home' : 'form')}>
               <div className="w-9 h-9 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200 group-hover:scale-105 transition-transform">
                 <DashboardIcon className="text-white w-5 h-5" />
               </div>
@@ -1183,6 +1213,21 @@ const App: React.FC = () => {
             </div>
             
             <div className="flex items-center space-x-2">
+              {IS_SUNSET && (
+              <button 
+                onClick={() => setView('home')}
+                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 flex items-center gap-2 ${
+                  view === 'home' 
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-100' 
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <DashboardIcon className="w-4 h-4" />
+                <span className="hidden sm:inline">Dashboard</span>
+              </button>
+              )}
+
+              {!IS_SUNSET && (
               <button 
                 onClick={() => setView('form')}
                 className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 flex items-center gap-2 ${
@@ -1194,6 +1239,7 @@ const App: React.FC = () => {
                 <FormIcon className="w-4 h-4" />
                 <span className="hidden sm:inline">New Request</span>
               </button>
+              )}
               
               <button 
                 onClick={() => setView('dashboard')}
@@ -1203,8 +1249,8 @@ const App: React.FC = () => {
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <DashboardIcon className="w-4 h-4" />
-                <span className="hidden sm:inline">Dashboard</span>
+                {IS_SUNSET ? <ClockIcon className="w-4 h-4" /> : <DashboardIcon className="w-4 h-4" />}
+                <span className="hidden sm:inline">{IS_SUNSET ? 'Riwayat Data' : 'Dashboard'}</span>
               </button>
               
               <div className="h-6 w-px bg-slate-200 mx-2"></div>
@@ -1230,6 +1276,8 @@ const App: React.FC = () => {
         </div>
       </nav>
 
+      {IS_SUNSET && view !== 'home' && <SunsetBanner />}
+
       {isQuotaLimited && (
         <div className="bg-sky-50/90 border-b border-sky-200 px-4 py-2.5 sm:px-6">
           <div className="max-w-6xl mx-auto flex items-center justify-between text-xs sm:text-sm text-sky-900">
@@ -1244,7 +1292,50 @@ const App: React.FC = () => {
       )}
 
       <main className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
-        {view === 'form' ? (
+        {IS_SUNSET && view === 'home' ? (
+          <div className="max-w-3xl mx-auto mt-4 sm:mt-10">
+            <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 p-8 sm:p-12 text-center">
+              <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-amber-200">
+                <ExternalLinkIcon className="w-8 h-8 text-amber-600" />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 tracking-tight">
+                Permohonan Data Kini Melalui Helpdesk Baru
+              </h1>
+              <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-8 max-w-xl mx-auto">
+                Portal ini sudah tidak menerima permohonan baru. Untuk mengajukan permohonan data, silakan gunakan
+                Helpdesk baru DPMPTSP Provinsi DKI Jakarta.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                {HELPDESK_URL && (
+                  <a
+                    href={HELPDESK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold bg-amber-600 hover:bg-amber-700 text-white px-6 py-3 rounded-xl shadow-md shadow-amber-100 transition-colors"
+                  >
+                    Buka Helpdesk Baru
+                    <ExternalLinkIcon className="w-4 h-4" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setView('dashboard')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold bg-white hover:bg-slate-50 text-slate-700 px-6 py-3 rounded-xl border border-slate-200 transition-colors"
+                >
+                  <ClockIcon className="w-4 h-4" />
+                  Lihat Riwayat Permohonan
+                </button>
+              </div>
+              {HELPDESK_URL && (
+                <p className="text-xs text-slate-400 mt-6 break-all">{HELPDESK_URL}</p>
+              )}
+            </div>
+            <div className="mt-6 bg-sky-50 border border-sky-200 rounded-2xl p-5 text-sm text-sky-900 leading-relaxed">
+              <strong>Butuh hasil data permohonan lama?</strong> Buka tab <strong>Riwayat Data</strong> untuk melihat status
+              permohonan dan mengunduh hasil data menggunakan PIN akses seperti biasa.
+            </div>
+          </div>
+        ) : view === 'form' && !IS_SUNSET ? (
           <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden flex flex-col md:flex-row">
             {/* Left Panel */}
             <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 p-8 md:w-1/3 text-white flex flex-col justify-between">
@@ -1750,10 +1841,12 @@ const App: React.FC = () => {
                   Permohonan data yang diajukan akan otomatis tercatat dan tersimpan di database Anda secara realtime.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
+                  {!IS_SUNSET && (
                   <Button onClick={() => setView('form')}>
                     <FormIcon className="w-4 h-4 mr-2" />
                     + Buat Permohonan Baru
                   </Button>
+                  )}
                   <label className="cursor-pointer inline-flex items-center gap-2 text-xs font-semibold py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-all shadow-xs">
                     <UploadIcon className="w-4 h-4 text-slate-500" />
                     <span>Unggah File Cadangan (.json)</span>

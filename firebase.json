@@ -1,0 +1,23 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-664224fd-2648-4b95-9fab-6c119960f71a",
+      "rules": "firestore.rules"
+    }
+  ],
+  "hosting": {
+    "target": "internal_site",
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

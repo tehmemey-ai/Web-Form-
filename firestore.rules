@@ -64,16 +64,14 @@ service cloud.firestore {
     // ===============================================================
 
     match /requests/{requestId} {
-      // Anyone authenticated can create a request
-      allow create: if isAuthenticated() && 
-                      isValidRequest(request.resource.data) && 
-                      request.resource.data.uid == request.auth.uid;
+      // SUNSET: layanan dipindah ke helpdesk resmi, tidak menerima permohonan baru.
+      allow create: if false;
       
       // Users can read their own requests, admins can read all
       allow read: if isAuthenticated() && (isDocOwner() || isAdmin());
       
-      // Admins and authenticated users can update requests (e.g. status & result data upload)
-      allow update: if isAuthenticated() && (isAdmin() || isValidRequest(request.resource.data));
+      // SUNSET: hanya admin yang boleh update (menyelesaikan tiket yang masih berjalan).
+      allow update: if isAdmin();
       
       // Only admins can delete requests
       allow delete: if isAuthenticated() && isAdmin();
@@ -90,13 +88,14 @@ service cloud.firestore {
       }
 
       // Subcollection for supporting documents uploaded by requester
+      // SUNSET: pemohon tidak bisa upload lagi, hanya admin.
       match /attachments/{attachmentId} {
         allow read: if isAuthenticated();
-        allow write: if isAuthenticated();
+        allow write: if isAdmin();
 
         match /chunks/{chunkId} {
           allow read: if isAuthenticated();
-          allow write: if isAuthenticated();
+          allow write: if isAdmin();
         }
       }
     }
